@@ -1,0 +1,227 @@
+{# SPDX-FileCopyrightText: 2026 Ajuntament de Rubí
+   SPDX-License-Identifier: EUPL-1.2 -#}
+{% extends "base.html" %}
+{% block title %}Cens electoral{% endblock %}
+{% block content %}
+{% macro consulta_cens() %}
+{% if config.CENS_CONSULTA_ENABLED %}
+<aside class="consulta-cens" aria-labelledby="consulta-cens-title">
+  <div class="consulta-cens__text">
+    <h2 id="consulta-cens-title" class="consulta-cens__title">On em toca votar?</h2>
+    <p>Consulta a quin col·legi i mesa electoral estàs inscrit amb el servei oficial de consulta del cens de l'Ajuntament.</p>
+  </div>
+  <a class="btn btn--primary consulta-cens__btn" href="{{ config.CENS_CONSULTA_URL }}" target="_blank" rel="noopener noreferrer">
+    Consulta el cens
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+    <span class="sr-only">(s'obre en una pestanya nova)</span>
+  </a>
+</aside>
+{% endif %}
+{% endmacro %}
+{% macro map_link(url, nom) %}
+{% if url %}
+<a class="map-link" href="{{ url }}" target="_blank" rel="noopener noreferrer">
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+  <span>Mapa</span><span class="sr-only"> de {{ nom }} a Google Maps (s'obre en una pestanya nova)</span>
+</a>
+{% endif %}
+{% endmacro %}
+{% set fmt = "{:,}" %}
+
+{% if error or empty %}<h1>Cens electoral</h1>{{ consulta_cens() }}{% endif %}
+
+{% if error %}
+<div class="state-panel state-panel--error" role="alert">
+  <p class="state-panel__title">No s'han pogut carregar les dades del cens.</p>
+  <p class="state-panel__detail">{{ error }}</p>
+  <a class="btn btn--primary" href="{{ url_for('cens.index', convocatoria=selected_nom, vista=vista, refresh=1) }}">Torna-ho a provar</a>
+</div>
+
+{% elif empty %}
+<div class="state-panel state-panel--empty">
+  <p class="state-panel__title">Encara no hi ha convocatòries disponibles al cens.</p>
+</div>
+
+{% else %}
+<section class="results-header">
+  <div>
+    <h1>Cens electoral · {{ selected_nom }}</h1>
+    <p class="results-header__subtitle">
+      {% if vista == "col_legi" %}Cens vigent per col·legi electoral{% elif vista == "mapa" %}Mapa dels col·legis electorals segons el seu cens{% else %}Cens vigent per mesa electoral{% endif %}
+    </p>
+  </div>
+  {% if mesa_rows %}
+  <div class="results-header__actions">
+    <a class="btn btn--outline" data-export-link
+       href="{{ url_for('cens.exporta_csv', convocatoria=selected_nom, vista=vista) }}">📄 CSV</a>
+    <a class="btn btn--outline" data-export-link
+       href="{{ url_for('cens.exporta_pdf', convocatoria=selected_nom, vista=vista) }}">⬇ PDF</a>
+  </div>
+  {% endif %}
+</section>
+
+<p class="info-note">
+  Es mostra sempre <strong>el cens de les últimes eleccions o de les properes</strong>: quan l'Ajuntament
+  publica un cens nou, substitueix l'anterior (no se'n guarda l'històric). Les dades són anonimitzades
+  (sense DNI ni cap altre identificador personal). Pots veure el cens <strong>per mesa</strong> o
+  <strong>per col·legi electoral</strong> (amb l'adreça, l'enllaç al mapa, el nombre de meses i el cens), o sobre un <strong>mapa</strong> i
+  descarregar-lo en CSV o PDF; si fas servir el cercador, la descàrrega inclou només les files que es veuen.
+</p>
+
+{{ consulta_cens() }}
+
+{% if not mesa_rows %}
+<div class="state-panel state-panel--empty">
+  <p class="state-panel__title">Aquesta convocatòria no té dades de cens disponibles.</p>
+</div>
+{% else %}
+
+<section class="cards cards--single" aria-label="Resum del cens">
+  <article class="card card--accent">
+    <h2 class="card__label">Total cens electoral</h2>
+    <p class="card__value">{{ fmt.format(total).replace(",", ".") }}</p>
+    <p class="card__meta">{{ mesa_rows|length }} meses · {{ col_legi_rows|length }} col·legis electorals</p>
+  </article>
+</section>
+
+<section class="cens-table-panel">
+  <nav class="view-tabs" aria-label="Tipus de vista del cens">
+    <a class="view-tabs__tab{% if vista == 'mesa' %} is-active{% endif %}"
+       href="{{ url_for('cens.index', convocatoria=selected_nom, vista='mesa') }}"
+       {% if vista == 'mesa' %}aria-current="page"{% endif %}>Per mesa</a>
+    <a class="view-tabs__tab{% if vista == 'col_legi' %} is-active{% endif %}"
+       href="{{ url_for('cens.index', convocatoria=selected_nom, vista='col_legi') }}"
+       {% if vista == 'col_legi' %}aria-current="page"{% endif %}>Per col·legi electoral</a>
+    <a class="view-tabs__tab{% if vista == 'mapa' %} is-active{% endif %}"
+       href="{{ url_for('cens.index', convocatoria=selected_nom, vista='mapa') }}"
+       {% if vista == 'mapa' %}aria-current="page"{% endif %}>Mapa</a>
+  </nav>
+
+
+  <div class="cens-table-toolbar">
+    {% if vista in ("col_legi", "mapa") %}
+    <label for="cens-search" class="sr-only">Cerca per col·legi o adreça</label>
+    <input type="search" id="cens-search" class="cens-search-input"
+           placeholder="🔍 Cerca per col·legi o adreça…" autocomplete="off">
+    {% else %}
+    <label for="cens-search" class="sr-only">Cerca per districte, secció, mesa o col·legi</label>
+    <input type="search" id="cens-search" class="cens-search-input"
+           placeholder="🔍 Cerca per districte, secció, mesa o col·legi…" autocomplete="off">
+    {% endif %}
+    <p id="cens-row-count" class="text-muted" aria-live="polite"></p>
+  </div>
+
+  {% if vista == "mapa" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+  <div class="cens-map-block">
+    <div id="cens-map" class="cens-map" role="region"
+         aria-label="Mapa dels col·legis electorals. Cada punt és un col·legi i el difuminat que l'envolta és més intens com més cens té. Els punts es poden recórrer amb la tecla Tab."
+         data-tiles-url="{{ map_tiles_url }}" data-tiles-attribution="{{ map_tiles_attribution }}"></div>
+    <div class="cens-map-legend" id="cens-map-legend" aria-hidden="true">
+      <span class="cens-map-legend__title">Cens per col·legi (difuminat)</span>
+      <span class="cens-map-legend__bar"></span>
+      <span class="cens-map-legend__labels"><span id="cens-map-min"></span><span id="cens-map-max"></span></span>
+      <span class="cens-map-legend__hint">Cada punt és un col·legi; el color i la intensitat del difuminat indiquen el seu cens. Fes clic (o toca) un punt per veure'n el detall. Zoom amb la roda del ratolí o pessigant amb dos dits.</span>
+    </div>
+    <noscript><p class="info-note">Cal JavaScript per veure el mapa. Tens les mateixes dades a la pestanya «Per col·legi electoral».</p></noscript>
+  </div>
+  <script type="application/json" id="cens-map-data">{{ map_points|tojson }}</script>
+  {% endif %}
+
+  {% if vista != "mapa" %}
+  <div class="cens-table-wrap">
+  {% if vista == "col_legi" %}
+    <table class="results-table cens-table cens-table--col-legi" id="cens-table" data-unit="col·legis">
+      <caption class="sr-only">Cens electoral per col·legi electoral a {{ selected_nom }}</caption>
+      <thead>
+        <tr>
+          <th scope="col" data-sort-key="colLegi" data-sort-type="text" aria-sort="ascending" tabindex="0" role="button">
+            Col·legi <span class="sort-indicator" aria-hidden="true">▲</span>
+          </th>
+          <th scope="col" data-sort-key="adreca" data-sort-type="text" aria-sort="none" tabindex="0" role="button">
+            Adreça <span class="sort-indicator" aria-hidden="true"></span>
+          </th>
+          <th scope="col" data-sort-key="nMeses" data-sort-type="number" aria-sort="none" tabindex="0" role="button">
+            Meses <span class="sort-indicator" aria-hidden="true"></span>
+          </th>
+          <th scope="col" data-sort-key="cens" data-sort-type="number" aria-sort="none" tabindex="0" role="button">
+            Cens <span class="sort-indicator" aria-hidden="true"></span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in col_legi_rows %}
+        <tr data-col-legi="{{ c.col_legi }}" data-adreca="{{ c.lloc }}" data-n-meses="{{ c.n_meses }}" data-cens="{{ c.cens }}">
+          <td class="cens-table__col-legi">{{ c.col_legi }}</td>
+          <td class="cens-table__adreca">
+            <span>{{ c.lloc or "—" }}</span>
+            {{ map_link(c.url, c.col_legi) }}
+          </td>
+          <td>{{ c.n_meses }}</td>
+          <td>{{ fmt.format(c.cens).replace(",", ".") }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colspan="3">Total visible</th>
+          <td id="cens-total-visible">{{ fmt.format(total).replace(",", ".") }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  {% else %}
+    <table class="results-table cens-table" id="cens-table" data-unit="meses">
+      <caption class="sr-only">Cens electoral per mesa a {{ selected_nom }}</caption>
+      <thead>
+        <tr>
+          <th scope="col" data-sort-key="districte" data-sort-type="number" aria-sort="ascending" tabindex="0" role="button">
+            Districte <span class="sort-indicator" aria-hidden="true">▲</span>
+          </th>
+          <th scope="col" data-sort-key="seccio" data-sort-type="number" aria-sort="none" tabindex="0" role="button">
+            Secció <span class="sort-indicator" aria-hidden="true"></span>
+          </th>
+          <th scope="col" data-sort-key="mesa" data-sort-type="text" aria-sort="none" tabindex="0" role="button">
+            Mesa <span class="sort-indicator" aria-hidden="true"></span>
+          </th>
+          <th scope="col" data-sort-key="colLegi" data-sort-type="text" aria-sort="none" tabindex="0" role="button">
+            Col·legi <span class="sort-indicator" aria-hidden="true"></span>
+          </th>
+          <th scope="col" data-sort-key="cens" data-sort-type="number" aria-sort="none" tabindex="0" role="button">
+            Cens <span class="sort-indicator" aria-hidden="true"></span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in mesa_rows %}
+        <tr data-districte="{{ m.districte }}" data-seccio="{{ m.seccio }}" data-mesa="{{ m.mesa }}"
+            data-col-legi="{{ m.col_legi }}" data-cens="{{ m.cens }}">
+          <td>{{ m.districte }}</td>
+          <td>{{ m.seccio }}</td>
+          <td>{{ m.mesa }}</td>
+          <td>{{ m.col_legi }} {{ map_link(m.url, m.col_legi) }}</td>
+          <td>{{ fmt.format(m.cens).replace(",", ".") }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colspan="4">Total visible</th>
+          <td id="cens-total-visible">{{ fmt.format(total).replace(",", ".") }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/cens-table.js') }}"></script>
+{% if vista == "mapa" and map_points %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/cens-map.js') }}"></script>
+{% endif %}
+{% endblock %}

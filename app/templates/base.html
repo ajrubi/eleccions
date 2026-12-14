@@ -1,0 +1,136 @@
+{# SPDX-FileCopyrightText: 2026 Ajuntament de Rubí
+   SPDX-License-Identifier: EUPL-1.2 -#}
+<!doctype html>
+<html lang="ca" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Portal de Dades Electorals{% endblock %} · Ajuntament de Rubí</title>
+  <meta name="description" content="Portal de dades electorals obertes de l'Ajuntament de Rubí.">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon-32.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/favicon-180.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <meta name="theme-color" content="#da291c">
+  <script>document.documentElement.classList.replace("no-js", "js");</script>
+</head>
+<body>
+  <a class="skip-link" href="#contingut-principal">Salta al contingut principal</a>
+
+{%- macro nav_icon(name) -%}
+  <svg class="site-nav__icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  {%- if name == "chart" -%}<path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/>
+  {%- elif name == "people" -%}<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+  {%- elif name == "ballot" -%}<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M8 11V6l4-3 4 3v5"/><path d="M10 16h4"/>
+  {%- elif name == "compare" -%}<path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/>
+  {%- elif name == "target" -%}<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>
+  {%- elif name == "database" -%}<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+  {%- elif name == "lock" -%}<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+  {%- endif -%}
+  </svg>
+{%- endmacro %}
+  <header class="site-header">
+    <div class="site-header__top">
+      <a class="site-header__brand" href="{{ url_for('portal_index') }}">
+        <span class="site-header__shield">
+          <img src="{{ url_for('static', filename='img/escut-rubi.png') }}" alt="" height="42">
+        </span>
+        <span class="site-header__titles">
+          <span class="site-header__title">Portal de Dades Electorals</span>
+          <span class="site-header__subtitle">Ajuntament de Rubí</span>
+        </span>
+      </a>
+      <p class="site-header__opendata">Dades Obertes<br>Ajuntament de Rubí</p>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+        <span class="nav-toggle__bars" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="nav-toggle__label">Menú</span>
+      </button>
+    </div>
+    <div class="site-header__bar" aria-hidden="true"></div>
+  </header>
+
+  <nav class="site-nav" id="site-nav" aria-label="Menú principal">
+    <div class="site-nav__drawer-head">
+      <span class="site-nav__drawer-title">Menú</span>
+      <button class="site-nav__close" type="button" aria-label="Tanca el menú">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <ul class="site-nav__list">
+      {% for item in nav_items %}
+      {% set is_active = request.blueprint == item.endpoint.split('.')[0] %}
+      <li>
+        <a class="site-nav__link{% if is_active %} is-active{% endif %}" href="{{ url_for(item.endpoint) }}"
+           {% if is_active %}aria-current="page"{% endif %}>
+          {{ nav_icon(item.icon) }}<span>{{ item.label }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </nav>
+  <div class="nav-backdrop" hidden></div>
+
+  <main id="contingut-principal" class="site-main" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2026 Ajuntament de Rubí - Dades Obertes</p>
+    {% if font_dades %}
+    <p>
+      Font de dades: {{ font_dades.label }}
+      <a href="{{ font_dades.url }}" target="_blank" rel="noopener noreferrer">(descarrega el CSV original)</a>
+    </p>
+    {% endif %}
+  </footer>
+
+  <div id="loading-overlay" class="loading-overlay" hidden role="status" aria-live="polite">
+    <div class="loading-overlay__spinner" aria-hidden="true"></div>
+    <p>Carregant dades…</p>
+  </div>
+
+  {% if ai_chat_enabled %}
+  <div id="chat-widget" class="chat-widget">
+    <section id="chat-widget-panel" class="chat-widget__panel" hidden aria-label="Assistent virtual del portal">
+      <header class="chat-widget__header">
+        <span class="chat-widget__avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        </span>
+        <span class="chat-widget__header-text">
+          <span class="chat-widget__header-title">Assistent del portal</span>
+          <span class="chat-widget__header-subtitle">Dades electorals de Rubí</span>
+        </span>
+        <button id="chat-widget-close" class="chat-widget__close" type="button" aria-label="Tanca l'assistent">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </header>
+      <p class="chat-widget__disclaimer">
+        Respon amb dades d'aquest portal (convocatòries, cens, partits i resultats), actualitzades com a màxim un cop al mes. No és una font oficial ni substitueix els resultats certificats.
+      </p>
+      <div id="chat-widget-messages" class="chat-widget__messages" role="log" aria-live="polite">
+        <p class="chat-widget__bubble chat-widget__bubble--assistant">Hola! Pregunta&#39;m el que vulguis sobre eleccions, cens, partits o resultats de Rubí.</p>
+      </div>
+      <form id="chat-widget-form" class="chat-widget__form">
+        <label for="chat-widget-input" class="sr-only">Escriu la teva pregunta</label>
+        <textarea id="chat-widget-input" class="chat-widget__input" rows="1"
+                  placeholder="Escriu la teva pregunta…" maxlength="1000"></textarea>
+        <button type="submit" class="chat-widget__send" aria-label="Envia la pregunta">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+        </button>
+      </form>
+    </section>
+
+    <button id="chat-widget-toggle" class="chat-widget__toggle" type="button" aria-expanded="false" aria-controls="chat-widget-panel">
+      <svg class="chat-widget__toggle-icon chat-widget__toggle-icon--open" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      <svg class="chat-widget__toggle-icon chat-widget__toggle-icon--close" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      <span class="sr-only">Obre l'assistent virtual del portal</span>
+    </button>
+  </div>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% if ai_chat_enabled %}
+  <script src="{{ url_for('static', filename='js/chat-widget.js') }}"></script>
+  {% endif %}
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

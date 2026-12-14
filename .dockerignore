@@ -1,0 +1,10 @@
+# Llista blanca: a la imatge només hi va el que l'aplicació necessita
+# per funcionar, més la llicència i l'avís de titularitat.
+*
+!app/
+!main.py
+!requirements.txt
+!LICENSE
+!NOTICE
+**/__pycache__/
+**/*.pyc
